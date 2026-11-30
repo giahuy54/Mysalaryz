@@ -1,0 +1,17 @@
+
+{
+  "name": "mysalary",
+  "version": "1.4.0",
+  "private": true,
+  "description": "MySalary Android App",
+  "scripts": {
+    "build": "echo MySalary build"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3"
+  }
+}
