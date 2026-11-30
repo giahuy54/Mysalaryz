@@ -1,0 +1,7 @@
+
+{
+  "appId": "com.mysalary.app",
+  "appName": "MySalary",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
