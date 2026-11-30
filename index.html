@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142b35">
+<title>MySalary – Sổ theo dõi thu nhập</title>
+<style>
+:root{--ink:#142b35;--muted:#667780;--bg:#f3f6f6;--card:#fff;--line:#e3e9e9;--green:#16865b;--red:#c84d4d;--amber:#b87916}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#17252b;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--ink);color:#fff;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+.top{display:flex;align-items:center;justify-content:space-between}.brand{font-size:21px;font-weight:800;letter-spacing:.2px}.sub{color:#b8c8ce;font-size:12px;margin-top:16px}
+.total{font-size:30px;font-weight:800;margin:5px 0 2px}.hint{font-size:12px;color:#b8c8ce}
+.wrap{max-width:720px;margin:auto;padding:14px 14px 40px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:-2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 2px 10px #162a3208}
+.statlabel{font-size:12px;color:var(--muted)}.statnum{font-size:23px;font-weight:800;margin-top:4px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.sectionhead h2{font-size:16px;margin:0}
+button,input,select{font:inherit}button{border:0;border-radius:10px;padding:10px 12px;background:var(--ink);color:#fff;font-weight:650;cursor:pointer}
+button.secondary{background:#edf2f2;color:#24373e}button.small{padding:7px 10px;font-size:13px}
+.monthnav{display:flex;align-items:center;gap:8px}.monthnav strong{min-width:130px;text-align:center}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dow{text-align:center;color:var(--muted);font-size:11px;padding:4px 0}
+.day{min-height:47px;border:1px solid var(--line);background:#fff;border-radius:10px;color:#23343a;padding:5px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.day.blank{border:0;background:transparent}.day.selected{outline:2px solid var(--ink)}.day.work{background:#e5f5ed;border-color:#b6e2cb}.day.leave{background:#fff4dc;border-color:#f0d59a}.day.partial{background:#eaf1ff;border-color:#b8cafa}.day.unpaid{background:#fdeaea;border-color:#f0c2c2}
+.dot{font-size:9px;color:var(--muted)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted)}input,select{width:100%;padding:11px;border:1px solid #d9e1e1;border-radius:10px;background:#fff;color:#17252b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:110px}
+.rows{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.rows:last-child{border:0}.rows span:first-child{color:var(--muted)}.rows strong{text-align:right}
+.green{color:var(--green)}.red{color:var(--red)}.note{font-size:12px;color:var(--muted);line-height:1.5}
+details summary{font-weight:700;cursor:pointer}details .fields{margin-top:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(min-width:600px){.wrap{padding-top:20px}.day{min-height:58px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">◈ MySalary</div><div style="font-size:12px;color:#b8c8ce">BẢN MVP 1.4</div></div>
+ <div class="sub" id="monthLabel">THU NHẬP DỰ KIẾN</div>
+ <div class="total" id="headline">0 ₫</div>
+ <div class="hint">Tổng thu nhập trước khấu trừ · Chủ nhật ×2 · cơm đủ ngày</div>
+</header>
+<main class="wrap">
+ <div class="stats">
+  <div class="card"><div class="statlabel">Ngày công hưởng lương</div><div class="statnum" id="daysCount">0</div></div>
+  <div class="card"><div class="statlabel">Tổng giờ tăng ca</div><div class="statnum" id="otCount">0 giờ</div></div>
+ </div>
+ <section class="card">
+  <div class="sectionhead">
+   <h2>Lịch chấm công</h2>
+   <div class="monthnav"><button class="small secondary" id="prev">‹</button><strong id="monthTitle"></strong><button class="small secondary" id="next">›</button></div>
+  </div>
+  <div class="calendar" id="calendar"></div>
+  <p class="note">Chạm vào ngày để chọn đi làm đủ ngày, nửa ngày, về sớm, nghỉ phép hoặc nghỉ không lương. Ngày chưa ghi nhận không tự động tính công.</p>
+ </section>
+ <section class="card">
+  <div class="sectionhead"><h2 id="editTitle">Ghi nhận ngày</h2><span class="note" id="selectedDate"></span></div>
+  <div class="field"><label>Trạng thái ngày</label>
+   <select id="status">
+    <option value="work">Đi làm đủ ngày (08:00–12:00, 13:00–17:00)</option>
+    <option value="morning">Làm nửa ngày – buổi sáng (08:00–12:00)</option>
+    <option value="afternoon">Làm nửa ngày – buổi chiều (13:00–17:00)</option>
+    <option value="early">Đi làm nhưng về sớm</option>
+    <option value="leave">Nghỉ phép hưởng lương</option>
+    <option value="unpaid">Nghỉ không lương</option>
+    <option value="off">Ngày nghỉ / không tính công</option>
+   </select>
+  <div class="field" id="earlyWrap" style="margin-top:10px;display:none">
+   <label>Số giờ về sớm (trừ khỏi 8 giờ công)</label>
+   <input id="earlyHours" type="number" min="0" max="8" step="0.25" value="1">
+   <span class="note">Ví dụ: về sớm 2 giờ → tính 6/8 công. Có thể nhập theo bước 15 phút.</span>
+  </div>
+  </div>
+  <div class="fields" style="margin-top:10px">
+   <div class="field" id="weekdayOtWrap"><label>Giờ tăng ca ngày thường</label><input id="ot" type="number" min="0" max="24" step="0.25" value="0"></div>
+   <div class="field" id="sundayOtWrap" style="display:none"><label>Giờ tăng ca thêm Chủ nhật (ngoài giờ làm)</label><input id="sunOt" type="number" min="0" max="24" step="0.25" value="0"></div>
+   <div class="field"><label>Ghi chú (không bắt buộc)</label><input id="memo" maxlength="80" placeholder="Ví dụ: OT đến 20:00"></div>
+  </div>
+  <div class="actions"><button id="saveDay">Lưu ngày</button><button class="secondary" id="clearDay">Xóa ghi nhận</button></div>
+ </section>
+ <section class="card">
+  <div class="sectionhead"><h2>Tổng kết thu nhập</h2><span class="note">VNĐ</span></div>
+  <div class="rows"><span>Lương theo ngày công</span><strong id="basePay">0 ₫</strong></div>
+  <div class="rows"><span>Tăng ca ngày thường (×1,5)</span><strong id="otPay">0 ₫</strong></div>
+  <div class="rows"><span>Làm Chủ nhật (×2, gồm giờ làm đã ghi)</span><strong id="sunPay">0 ₫</strong></div>
+  <div class="rows"><span>Ngày công chuẩn tháng này</span><strong id="standardDaysThisMonth">0 ngày</strong></div>
+  <div class="rows"><span>Phụ cấp cơm</span><strong id="mealPay">0 ₫</strong></div>
+  <div class="rows"><strong>Tổng dự kiến</strong><strong id="gross">0 ₫</strong></div>
+ </section>
+ <details class="card">
+  <summary>Đối chiếu lương thực nhận</summary>
+  <div class="fields" style="margin-top:12px">
+   <div class="field"><label>Lương thực nhận theo phiếu lương</label><input id="actual" type="number" min="0" step="1000" placeholder="Nhập sau khi nhận lương"></div>
+   <div class="field"><label>Chênh lệch (thực nhận − dự kiến)</label><input id="difference" readonly value="Chưa nhập"></div>
+  </div>
+  <p class="note" id="compareNote">Nhập số tiền công ty trả để đối chiếu. Chênh lệch chưa tự kết luận đúng/sai vì còn phụ thuộc bảo hiểm, thuế và các khoản khấu trừ.</p>
+ </details>
+ <details class="card">
+  <summary>Cài đặt mức lương</summary>
+  <div class="fields">
+   <div class="field"><label>Lương tháng (VNĐ)</label><input id="salary" type="number" value="8000000"></div>
+   <div class="field"><label>Công chuẩn/tháng</label><input id="standardDays" type="number" value="26" disabled></div>
+   <div class="field"><label>Giờ làm/ngày</label><input id="hoursPerDay" type="number" value="8"></div>
+   <div class="field"><label>Hệ số OT ngày thường (%)</label><input id="otRate" type="number" value="150"></div>
+   <div class="field"><label>Tiền cơm/ngày (VNĐ)</label><input id="meal" type="number" value="20000"></div>
+  </div>
+  <div class="actions"><button id="saveSettings">Lưu cài đặt</button></div>
+  <p class="note">Công chuẩn tự tính theo từng tháng = tổng số ngày trong tháng trừ Chủ nhật. Đủ công chuẩn nhận đủ lương tháng. OT ngày thường ×1,5; làm Chủ nhật ×2 (tính cả giờ làm trong ngày Chủ nhật). Chủ nhật làm đủ 8 giờ vẫn được tính tiền cơm. Ngày nghỉ phép hưởng lương tính 1 công nhưng không cộng tiền cơm. Nửa ngày tính 0,5 công; về sớm trừ theo số giờ chưa làm. Tiền cơm chỉ tính khi làm đủ số giờ chuẩn.</p>
+ </details>
+ <footer>Dữ liệu lưu trên thiết bị này bằng bộ nhớ trình duyệt. Hãy sao lưu hoặc xuất dữ liệu trước khi đổi/xóa dữ liệu trình duyệt.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const now=new Date(); let view=new Date(now.getFullYear(),now.getMonth(),1), selected=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const defaults={salary:8000000,standardDays:26,hoursPerDay:8,otRate:150,meal:20000};
+let settings={...defaults,...JSON.parse(localStorage.getItem('ms_settings')||'{}')};
+let records=JSON.parse(localStorage.getItem('ms_records')||'{}');
+let actuals=JSON.parse(localStorage.getItem('ms_actuals')||'{}');
+const keyDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const monthKey=()=>`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,'0')}`;
+const money=n=>Math.round(n).toLocaleString('vi-VN')+' ₫';
+const fmtMonth=d=>d.toLocaleDateString('vi-VN',{month:'long',year:'numeric'});
+function rec(d){return records[keyDate(d)]||null}
+function workedHours(r){
+ if(!r) return 0;
+ if(r.status==='work') return Number(settings.hoursPerDay)||8;
+ if(r.status==='morning'||r.status==='afternoon') return (Number(settings.hoursPerDay)||8)/2;
+ if(r.status==='early') return Math.max(0,(Number(settings.hoursPerDay)||8)-(Number(r.earlyHours)||0));
+ return 0;
+}
+function renderCalendar(){
+ $('monthTitle').textContent=fmtMonth(view);
+ $('monthLabel').textContent=('THU NHẬP DỰ KIẾN · '+fmtMonth(view)).toLocaleUpperCase('vi-VN');
+ const first=new Date(view.getFullYear(),view.getMonth(),1), count=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ let html=['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="dow">${x}</div>`).join('');
+ let offset=(first.getDay()+6)%7; for(let i=0;i<offset;i++)html+='<div class="day blank"></div>';
+ for(let n=1;n<=count;n++){
+  let d=new Date(view.getFullYear(),view.getMonth(),n),r=rec(d);
+  let cls=r?(r.status==='work'?'work':r.status==='leave'?'leave':r.status==='unpaid'?'unpaid':(r.status==='morning'||r.status==='afternoon'||r.status==='early'?'partial':'')):'';
+  let dot='';
+  if(r){
+   if(isSunday(d)&&workedHours(r)>0) dot=`CN · ${workedHours(r)}h ×2`;
+   else if(Number(r.ot)>0) dot=`${r.ot}h OT`;
+   else if(r.status==='work') dot='Đủ ngày';
+   else if(r.status==='morning') dot='Sáng · ½';
+   else if(r.status==='afternoon') dot='Chiều · ½';
+   else if(r.status==='early') dot=`Về sớm · ${workedHours(r)}h`;
+   else if(r.status==='leave') dot='Phép';
+   else if(r.status==='unpaid') dot='Nghỉ KP';
+   else dot='Nghỉ';
+  }
+  html+=`<button class="day ${cls} ${keyDate(d)===keyDate(selected)?'selected':''}" data-day="${n}"><span>${n}</span><span class="dot">${dot}</span></button>`;
+ }
+ $('calendar').innerHTML=html;
+ $('calendar').querySelectorAll('[data-day]').forEach(b=>b.addEventListener('click',()=>{selected=new Date(view.getFullYear(),view.getMonth(),+b.dataset.day);loadSelected();renderCalendar()}));
+}
+function isSunday(d){return d.getDay()===0}
+function updateEarlyVisibility(){
+ $('earlyWrap').style.display=$('status').value==='early'?'flex':'none';
+ const sun=isSunday(selected);
+ $('sundayOtWrap').style.display=sun?'flex':'none';
+ $('weekdayOtWrap').style.display=sun?'none':'flex';
+}
+function loadSelected(){
+ let r=rec(selected);$('selectedDate').textContent=selected.toLocaleDateString('vi-VN');
+ $('status').value=r?.status||'work';$('ot').value=r?.ot??0;$('sunOt').value=r?.sunOt??0;
+ $('earlyHours').value=r?.earlyHours??1;$('memo').value=r?.memo||'';
+ updateEarlyVisibility();
+}
+function totals(){
+ let prefix=monthKey()+'-', list=Object.entries(records).filter(([k])=>k.startsWith(prefix)).map(([k,v])=>({date:k,r:v}));
+ const year=view.getFullYear(), month=view.getMonth();
+ const daysInMonth=new Date(year,month+1,0).getDate();
+ let sundays=0; for(let d=1;d<=daysInMonth;d++) if(new Date(year,month,d).getDay()===0) sundays++;
+ const standardDays=daysInMonth-sundays;
+ const hoursPerDay=Number(settings.hoursPerDay)||8;
+ const daily=Number(settings.salary)/standardDays;
+ const hourly=daily/hoursPerDay;
+ let paidDays=0, weekdayOtHours=0, sundayPayHours=0, fullWorkDays=0;
+ for(const item of list){
+  const date=new Date(item.date+'T12:00:00'), r=item.r, sunday=isSunday(date);
+  const wh=workedHours(r);
+  if(sunday){
+   sundayPayHours += wh + (Number(r.sunOt)||0);
+  } else {
+   if(r.status==='leave') paidDays += 1;
+   else paidDays += wh/hoursPerDay;
+   weekdayOtHours += Number(r.ot)||0;
+  }
+  if(wh>=hoursPerDay) fullWorkDays++;
+ }
+ const base=daily*paidDays;
+ const otPay=weekdayOtHours*hourly*1.5;
+ const sunPay=sundayPayHours*hourly*2;
+ const mealPay=fullWorkDays*Number(settings.meal);
+ const gross=base+otPay+sunPay+mealPay;
+ $('daysCount').textContent=paidDays.toLocaleString('vi-VN',{maximumFractionDigits:2});
+ $('otCount').textContent=(weekdayOtHours+sundayPayHours).toLocaleString('vi-VN')+' giờ';
+ $('basePay').textContent=money(base);$('otPay').textContent=money(otPay);
+ $('sunPay').textContent=money(sunPay);$('standardDaysThisMonth').textContent=standardDays+' ngày';
+ $('mealPay').textContent=money(mealPay);$('gross').textContent=money(gross);$('headline').textContent=money(gross);
+ $('actual').value=actuals[monthKey()]??'';
+ const diff=actuals[monthKey()];$('difference').value=diff==null?'Chưa nhập':money(Number(diff)-gross);
+ $('difference').className=diff==null?'':(Number(diff)-gross<0?'red':'green');
+}
+function persist(){localStorage.setItem('ms_records',JSON.stringify(records));localStorage.setItem('ms_settings',JSON.stringify(settings));localStorage.setItem('ms_actuals',JSON.stringify(actuals))}
+$('status').addEventListener('change',updateEarlyVisibility);
+$('saveDay').onclick=()=>{
+ let ot=Number($('ot').value), sunOt=Number($('sunOt').value), earlyHours=Number($('earlyHours').value), status=$('status').value;
+ if(!Number.isFinite(ot)||ot<0||ot>24||!Number.isFinite(sunOt)||sunOt<0||sunOt>24){alert('Giờ tăng ca phải từ 0 đến 24.');return}
+ if(status==='early'&&(!Number.isFinite(earlyHours)||earlyHours<0||earlyHours>Number(settings.hoursPerDay||8))){alert('Số giờ về sớm phải từ 0 đến số giờ làm chuẩn.');return}
+ const sunday=isSunday(selected);
+ records[keyDate(selected)]={status,ot:sunday?0:ot,sunOt:sunday?sunOt:0,earlyHours:status==='early'?earlyHours:0,memo:$('memo').value.trim()};
+ persist();renderCalendar();totals()
+};
+$('clearDay').onclick=()=>{delete records[keyDate(selected)];persist();loadSelected();renderCalendar();totals()};
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);selected=new Date(view.getFullYear(),view.getMonth(),1);loadSelected();renderCalendar();totals()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);selected=new Date(view.getFullYear(),view.getMonth(),1);loadSelected();renderCalendar();totals()};
+$('saveSettings').onclick=()=>{let vals={salary:+$('salary').value,standardDays:+$('standardDays').value,hoursPerDay:+$('hoursPerDay').value,otRate:+$('otRate').value,meal:+$('meal').value};if(Object.values(vals).some(x=>!Number.isFinite(x)||x<0)||vals.standardDays===0||vals.hoursPerDay===0){alert('Vui lòng nhập thông số hợp lệ.');return}settings=vals;persist();totals();alert('Đã lưu cài đặt lương.')};
+$('actual').addEventListener('change',()=>{let v=$('actual').value;if(v==='')delete actuals[monthKey()];else actuals[monthKey()]=Math.max(0,Number(v)||0);persist();totals()});
+function init(){for(let [k,v] of Object.entries(settings))$(k).value=v;loadSelected();renderCalendar();totals()}
+init();
+</script>
+</body></html>
